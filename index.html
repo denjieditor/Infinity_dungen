@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>INFINITE DUNGEON — Trial</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08090d;color:#fff;font-family:Arial,sans-serif}#renderCanvas{width:100%;height:100%;display:block;touch-action:none}#hud{position:fixed;inset:0;pointer-events:none}.brand{position:absolute;top:14px;left:14px;font-weight:900;letter-spacing:2px;color:#e8c77a;text-shadow:0 2px 10px #000;font-size:15px}.stats{position:absolute;top:48px;left:14px;width:min(230px,58vw);background:#08090dcc;border:1px solid #a47a37;border-radius:9px;padding:9px;font-size:12px}.bar{height:9px;background:#29232a;border-radius:8px;margin:5px 0 8px;overflow:hidden}.fill{height:100%;width:100%;background:linear-gradient(90deg,#9b1728,#ed4b42)}#enemyFill{background:linear-gradient(90deg,#8e141c,#ff5a42)}.hint{position:absolute;top:14px;right:14px;text-align:right;font-size:11px;color:#ddd;background:#08090dcc;padding:8px 10px;border-radius:8px;line-height:1.5}.controls{position:absolute;bottom:20px;left:16px;display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px;gap:5px;pointer-events:auto}.controls button,.attack{border:1px solid #b88c47;background:#11131ddd;color:#fff;border-radius:12px;font-size:19px;font-weight:bold;touch-action:none}.controls button:active,.attack:active{background:#78303a}.up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}.attack{position:absolute;right:20px;bottom:28px;width:88px;height:88px;border-radius:50%;font-size:14px;color:#ffd88a;pointer-events:auto}.message{position:absolute;bottom:130px;left:50%;transform:translateX(-50%);background:#090a0ddd;border:1px solid #87602e;padding:8px 12px;border-radius:8px;font-size:12px;white-space:nowrap}.small{font-size:10px;color:#aaa}@media(min-width:800px){.controls{opacity:.7}.attack{width:100px;height:100px}}
+</style>
+</head>
+<body>
+<canvas id="renderCanvas"></canvas>
+<div id="hud"><div class="brand">INFINITE DUNGEON</div><div class="stats"><b>THE LAST HUNTER · TRIAL LV. 1</b><div>PLAYER HP <span id="playerHpText">100</span>/100</div><div class="bar"><div class="fill" id="playerFill"></div></div><div>SHADOW BEAST HP <span id="enemyHpText">100</span>/100</div><div class="bar"><div class="fill" id="enemyFill"></div></div><div class="small" id="status">Explore the trial arena.</div></div><div class="hint">PC: WASD / Arrow keys to move<br>SPACE: Attack · Mouse drag: Camera<br>Mobile: Use direction controls</div><div class="message" id="message">Defeat the Shadow Beast to clear the trial</div><div class="controls"><button class="up" data-key="w">▲</button><button class="left" data-key="a">◀</button><button class="down" data-key="s">▼</button><button class="right" data-key="d">▶</button></div><button class="attack" id="attack">ATTACK</button></div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script>
+(() => {
+ const canvas=document.getElementById('renderCanvas');
+ if(!window.BABYLON){document.getElementById('status').textContent='3D engine load nahi hua. Internet connection check karke refresh karein.';return;}
+ const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true});
+ const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.025,.03,.055,1);
+ const camera=new BABYLON.ArcRotateCamera('camera',-Math.PI/2,1.12,11,new BABYLON.Vector3(0,1,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=16;camera.wheelPrecision=50;camera.panningSensibility=0;
+ const hemi=new BABYLON.HemisphericLight('hemi',new BABYLON.Vector3(0,1,0),.8);hemi.intensity=.8;
+ const red=new BABYLON.PointLight('red',new BABYLON.Vector3(3,4,-3),scene);red.diffuse=new BABYLON.Color3(.8,.08,.12);red.intensity=20;
+ const gold=new BABYLON.PointLight('gold',new BABYLON.Vector3(-4,3,2),scene);gold.diffuse=new BABYLON.Color3(1,.55,.12);gold.intensity=12;
+ const mat=(name,color,emissive)=>{let m=new BABYLON.StandardMaterial(name,scene);m.diffuseColor=BABYLON.Color3.FromHexString(color);if(emissive)m.emissiveColor=BABYLON.Color3.FromHexString(emissive);return m;};
+ const floorMat=mat('floor','#24232b'),wallMat=mat('wall','#171923'),goldMat=mat('gold','#bd8b3b','#4a2c0c'),playerMat=mat('player','#242a3b'),redMat=mat('red','#801b2b','#3a0710'),eyeMat=mat('eyes','#ffb34a','#ff5b16');
+ const floor=BABYLON.MeshBuilder.CreateGround('arena',{width:32,height:32},scene);floor.material=floorMat;
+ for(let i=0;i<4;i++){let wall=BABYLON.MeshBuilder.CreateBox('pillar'+i,{width:1.2,height:5,depth:1.2},scene);wall.position.set(i%2?10:-10,2.5,i<2?9:-9);wall.material=wallMat;let cap=BABYLON.MeshBuilder.CreateBox('cap'+i,{width:1.5,height:.25,depth:1.5},scene);cap.position.set(wall.position.x,5.1,wall.position.z);cap.material=goldMat;}
+ // Player: simple original placeholder hunter made from 3D primitives.
+ const player=new BABYLON.TransformNode('hunter',scene);player.position.set(0,0,3);
+ function part(name,shape,opts,material,parent,pos){let m=BABYLON.MeshBuilder[shape](name,opts,scene);m.material=material;m.parent=parent;m.position=pos;return m;}
+ part('body','CreateCapsule',{height:1.35,radius:.34},playerMat,player,new BABYLON.Vector3(0,1,0));
+ part('head','CreateSphere',{diameter:.55,segments:16},mat('skin','#d7a47c'),player,new BABYLON.Vector3(0,1.95,0));
+ part('cape','CreateBox',{width:.78,height:1.05,depth:.12},redMat,player,new BABYLON.Vector3(0,1.05,.28));
+ part('sword','CreateBox',{width:.12,height:1.25,depth:.12},goldMat,player,new BABYLON.Vector3(.52,1.15,0));
+ const beast=new BABYLON.TransformNode('shadowBeast',scene);beast.position.set(0,0,-5);
+ part('beastBody','CreateSphere',{diameter:1.7,segments:16},redMat,beast,new BABYLON.Vector3(0,1,0)).scaling.set(1.15,.9,1);
+ part('beastHead','CreateSphere',{diameter:.95,segments:16},wallMat,beast,new BABYLON.Vector3(0,1.85,-.15));
+ part('eyeL','CreateSphere',{diameter:.13},eyeMat,beast,new BABYLON.Vector3(-.23,1.9,-.58));part('eyeR','CreateSphere',{diameter:.13},eyeMat,beast,new BABYLON.Vector3(.23,1.9,-.58));
+ for(let s of [-1,1]){let horn=part('horn','CreateCylinder',{height:.8,diameterTop:0,diameterBottom:.22,tessellation:8},goldMat,beast,new BABYLON.Vector3(s*.38,2.45,0));horn.rotation.z=s*.35;}
+ const keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();attack();}});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+ document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+ let php=100,ehp=100,lastHit=0,beastAlive=true;
+ const updateHud=()=>{document.getElementById('playerHpText').textContent=php;document.getElementById('enemyHpText').textContent=ehp;document.getElementById('playerFill').style.width=php+'%';document.getElementById('enemyFill').style.width=ehp+'%';};
+ function attack(){if(!beastAlive)return;let dist=BABYLON.Vector3.Distance(player.position,beast.position);if(dist<3.2){ehp=Math.max(0,ehp-20);document.getElementById('status').textContent='Hit! Shadow Beast took 20 damage.';beast.scaling.set(.9+Math.random()*.2,1,1);setTimeout(()=>beast.scaling.set(1,1,1),100);if(ehp===0){beastAlive=false;beast.setEnabled(false);document.getElementById('message').textContent='TRIAL CLEARED — Shadow Beast defeated!';document.getElementById('status').textContent='Victory! Refresh to retry.';}}else{document.getElementById('status').textContent='Monster ke paas jao, phir attack karo.';}updateHud();}
+ document.getElementById('attack').addEventListener('pointerdown',e=>{e.preventDefault();attack();});
+ let t=0;engine.runRenderLoop(()=>{let dt=Math.min(engine.getDeltaTime()/1000,.05);t+=dt;let move=new BABYLON.Vector3(0,0,0);if(keys.w||keys.arrowup)move.z-=1;if(keys.s||keys.arrowdown)move.z+=1;if(keys.a||keys.arrowleft)move.x-=1;if(keys.d||keys.arrowright)move.x+=1;if(move.length()>0){move.normalize();player.position.addInPlace(move.scale(4*dt));player.rotation.y=Math.atan2(move.x,move.z);}
+ player.position.x=BABYLON.Scalar.Clamp(player.position.x,-13,13);player.position.z=BABYLON.Scalar.Clamp(player.position.z,-13,13);camera.target=BABYLON.Vector3.Lerp(camera.target,new BABYLON.Vector3(player.position.x,1,player.position.z),.08);
+ if(beastAlive){beast.position.y=Math.sin(t*2)*.08;beast.rotation.y=Math.sin(t*.7)*.12;if(BABYLON.Vector3.Distance(player.position,beast.position)<2.1&&t-lastHit>2.5){lastHit=t;php=Math.max(0,php-5);updateHud();document.getElementById('status').textContent='Shadow Beast attacked! You lost 5 HP.';if(php===0){document.getElementById('message').textContent='YOU WERE DEFEATED — Refresh to retry';document.getElementById('status').textContent='Trial over.';}}}
+ scene.render();});window.addEventListener('resize',()=>engine.resize());
+})();
+</script>
+</body></html>
